@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env
+.env.*
+private-uploads
+exports
+test-results
+playwright-report
+e2e
+e2e-stripe
+tests
+*.xlsx
+*.log

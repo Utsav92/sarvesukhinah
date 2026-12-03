@@ -1,0 +1,22 @@
+.env
+.env.*
+private-uploads
+exports
+test-results
+playwright-report
+e2e
+e2e-stripe
+tests
+scripts/*.mjs
+*.xlsx
+# local database and tool folders must never be uploaded
+.pgdata
+.git
+.agents
+.claude
+.windsurf
+.do
+.github
+docs
+skills-lock.json
+tsconfig.tsbuildinfo

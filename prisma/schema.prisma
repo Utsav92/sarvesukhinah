@@ -1,0 +1,542 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  PANDIT
+  ADMIN
+  SUPPORT
+}
+enum VerificationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  PAYMENT_DUE   // background-check form approved: the ₹1,000 registration payment is the last step
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+enum PriceMode {
+  FIXED
+  RANGE
+  CUSTOM_QUOTE
+}
+enum PublishStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+enum QuoteStatus {
+  REQUESTED
+  QUOTED
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+enum BookingStatus {
+  DRAFT
+  QUOTE_REQUESTED
+  QUOTED
+  PENDING_PROVIDER
+  AWAITING_PAYMENT
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED_BY_CUSTOMER
+  CANCELLED_BY_PROVIDER
+  EXPIRED
+  REFUNDED
+  DISPUTED
+}
+enum ImageApproval {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  phone         String?
+  passwordHash  String?
+  emailVerified DateTime?
+  role          Role      @default(CUSTOMER)
+  locale        String    @default("en")
+  deletedAt     DateTime?
+  marketingOptOut Boolean  @default(false)   // festival & puja updates by email; one click to turn off
+  lastDigestAt  DateTime?
+  invites       MarketingInvite[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  provider  ProviderProfile?
+  bookings  Booking[]
+  reviews   Review[]
+  addresses Address[]
+  cartItems CartItem[]
+
+  // security
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
+  sessionVersion Int       @default(0)   // bump to sign out every device
+  mfaEnabled     Boolean   @default(false)
+  mfaSecretEnc   String?                   // AES-256-GCM encrypted TOTP secret
+  mfaLastStep    Int?                      // last accepted TOTP time-step (replay protection)
+  passwordChangedAt DateTime?
+  authTokens     AuthToken[]
+  backupCodes    MfaBackupCode[]
+}
+
+model Address {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  line1    String
+  line2    String?
+  city     String
+  state    String
+  pincode  String
+  label    String?
+}
+
+model City {
+  id     String @id @default(cuid())
+  slug   String @unique
+  name   String
+  state  String
+  active Boolean @default(true)
+  country  String  @default("IN")   // IN | US | GB
+  isOnline Boolean @default(false)  // US/UK places (and their "Online — country" hubs): ceremony performed online by a pandit in India
+  listed   Boolean @default(false)  // featured: shown on the home page, pandit directory and sitemap. Every other place is only a choice in the dropdowns
+  providers ProviderServiceArea[]
+}
+
+model ProviderProfile {
+  id            String             @id @default(cuid())
+  userId        String             @unique
+  user          User               @relation(fields: [userId], references: [id])
+  displayName   String
+  bio           String?
+  languages     String[]
+  traditions    String[]
+  yearsExperience Int?
+  status        VerificationStatus @default(DRAFT)
+  verifiedAt    DateTime?
+  verifiedById  String?
+  isDemo        Boolean            @default(false) // staging/sample data; never shown in production
+  subscriptionPlan      String?     // MONTHLY | ANNUAL
+  subscriptionPaidUntil DateTime?   // null = not managed by subscriptions (legacy/seeded); past = lapsed
+  suspensionReason      String?     // SUBSCRIPTION | ADMIN: only SUBSCRIPTION suspensions are lifted by paying
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  documents  VerificationDocument[]
+  areas      ProviderServiceArea[]
+  offerings  ProviderOffering[]
+  slots      AvailabilitySlot[]
+  bookings   Booking[]
+  quotes     Quote[]
+}
+
+model VerificationDocument {
+  id         String   @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  kind       String
+  storageKey String   // private object-storage key; admin-only access
+  createdAt  DateTime @default(now())
+}
+
+model ProviderServiceArea {
+  providerId String
+  cityId     String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  city       City            @relation(fields: [cityId], references: [id])
+  @@id([providerId, cityId])
+}
+
+model Category {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  title    String
+  sort     Int     @default(0)
+  services Service[]
+}
+
+model Service {
+  id          String        @id @default(cuid())
+  canonicalId String        @unique   // e.g. SVC-GRIHA-PRAVESH
+  slug        String        @unique
+  title       String
+  categoryId  String
+  category    Category      @relation(fields: [categoryId], references: [id])
+  summary     String
+  description String?
+  significance String?
+  aliases     String[]
+  samagri     String[]
+  relatedIds  String[]
+  isPackage   Boolean       @default(false)
+  copySource  String        @default("editorial") // editorial | ai-draft (AI-written, awaiting human review)
+  seoTitle    String?
+  seoDescription String?
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  indicative PriceEstimate[]
+  offerings  ProviderOffering[]
+  bookings   Booking[]
+  cartItems  CartItem[]
+}
+
+// Generic, UNVERIFIED planning estimate. Never chargeable on its own: a customer is only ever charged
+// an accepted provider quote. Pandit fee and samagri budget are kept as separate components.
+model PriceEstimate {
+  id        String  @id @default(cuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  component String  @default("PANDIT_FEE")   // PANDIT_FEE | SAMAGRI
+  variant   String  @default("")             // e.g. "Car", "Simple", "With Havan and Shanti"; "" = the service itself
+  minPaise  Int?
+  maxPaise  Int?
+  openEnded Boolean @default(false)          // source range ended in "+"
+  unit      String?                          // e.g. "per session"
+  note      String?
+  source    String  @default("unverified-indicative")
+  year      Int     @default(2026)
+
+  @@unique([serviceId, component, variant])
+}
+
+// Provider-specific price. Only this (once confirmed) can become chargeable.
+model ProviderOffering {
+  id         String @id @default(cuid())
+  providerId String
+  serviceId  String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  service    Service         @relation(fields: [serviceId], references: [id])
+  mode       PriceMode @default(CUSTOM_QUOTE)
+  feePaise   Int?
+  samagriPaise Int?
+  travelPaise  Int?
+  active     Boolean @default(true)
+  @@unique([providerId, serviceId])
+}
+
+model AvailabilitySlot {
+  id         String   @id @default(cuid())
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  startsAt   DateTime
+  endsAt     DateTime
+  capacity   Int      @default(1)
+  holds      SlotHold[]
+  @@index([providerId, startsAt])
+}
+
+model SlotHold {
+  id        String   @id @default(cuid())
+  slotId    String
+  slot      AvailabilitySlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  bookingId String?  @unique
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  confirmed Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([slotId, expiresAt])
+}
+
+model Quote {
+  id            String      @id @default(cuid())
+  bookingId     String      @unique
+  booking       Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  providerId    String?     // null when the admin priced the request before any pandit was assigned
+  provider      ProviderProfile? @relation(fields: [providerId], references: [id])
+  status        QuoteStatus @default(REQUESTED)
+  feePaise      Int         @default(0)
+  samagriPaise  Int         @default(0)
+  travelPaise   Int         @default(0)
+  extraPriestPaise Int      @default(0)
+  accommodationPaise Int    @default(0)
+  platformFeePaise Int      @default(0)
+  taxPaise      Int         @default(0)
+  discountPaise Int         @default(0)
+  totalPaise    Int         @default(0)
+  expiresAt     DateTime?
+  createdAt     DateTime    @default(now())
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  reference    String        @unique
+  idempotencyKey String?     @unique
+  customerId   String
+  customer     User          @relation(fields: [customerId], references: [id])
+  providerId   String?
+  provider     ProviderProfile? @relation(fields: [providerId], references: [id])
+  serviceId    String
+  service      Service       @relation(fields: [serviceId], references: [id])
+  status       BookingStatus @default(DRAFT)
+  cityId       String?
+  venue        String?
+  scheduledAt  DateTime?       // date/time requested by the customer
+  durationMinutes Int?         // set when the pandit approves the time
+  timeApprovedAt DateTime?     // pandit approved the requested date/time (slot bookings are pre-approved)
+  groupRef     String?         // bookings submitted together from one cart share this
+  routing      String        @default("DIRECT")   // DIRECT (customer chose the pandit) | AUTO (matched by location) | ADMIN (no pandit available: admin assigns and informs them)
+  adminNote    String?       // admin's note when assigning outside the usual area
+  adminApprovedAt   DateTime?  // the admin reviewed and approved the request: only then can the customer pay
+  adminApprovedById String?
+  language     String?
+  notes        String?
+  isDemo       Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  quote    Quote?
+  hold     SlotHold?
+  review   Review?
+  events   BookingEvent[]
+}
+
+model BookingEvent {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  from      BookingStatus?
+  to        BookingStatus
+  actorId   String?
+  at        DateTime @default(now())
+}
+
+
+
+
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  rating    Int
+  body      String?
+  createdAt DateTime @default(now())
+}
+
+model MediaAsset {
+  id        String        @id @default(cuid())
+  url       String        // private storage key
+  mime      String?
+  purpose   String?
+  approvedById String?
+  provider  String?
+  model     String?
+  prompt    String?
+  costUsd   Decimal?
+  rights    String?
+  approval  ImageApproval @default(PENDING)
+  createdAt DateTime      @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  target    String?
+  meta      Json?
+  at        DateTime @default(now())
+}
+
+// Admin-editable. Left null until the company supplies and confirms real values.
+model CompanySettings {
+  id              Int     @id @default(1)
+  legalName       String  @default("Sarve Sukhinah BeHappy Private Limited")
+  brandName       String  @default("SarveSukhinah")
+  registeredAddress String?
+  cin             String?
+  gstin           String?
+  supportEmail    String?
+  grievanceOfficer String?
+  detailsConfirmed Boolean @default(false)
+  platformFeeBps  Int     @default(0)   // admin-set; 0 until business decides
+  adminAlertName  String?                    // who gets SMS alerts for new bookings and payments
+  adminAlertPhone String?                    // E.164, e.g. +919223582858
+  adminAlertEmail String?                    // also emailed on every new booking request and payment
+  fxUsdPerInr     Float   @default(0.0118)  // USD per 1 INR. PLACEHOLDER: set the real rate in Admin → Settings before launch
+  fxGbpPerInr     Float   @default(0.0093)  // GBP per 1 INR. PLACEHOLDER
+  taxBps          Int     @default(0)   // placeholder; needs professional tax review
+  quoteValidityHours Int  @default(48)
+  providerMonthlyFeePaise Int @default(100000)   // pandit subscription: ₹1,000 / month (admin-editable)
+  providerAnnualFeePaise  Int @default(1200000)  // ₹12,000 / year (admin-editable)
+  requestHoldHours   Int  @default(24)
+  paymentWindowMinutes Int @default(60)
+  bookingBufferMinutes Int @default(60)   // minimum gap a pandit needs between two ceremonies (travel/rest)
+  fullRefundHours Int @default(48)       // PROVISIONAL policy: cancel >= N hours before => full refund
+  latePartialRefundBps Int @default(0)   // refund share (bps) for later customer cancellations
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  bookingId String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId, readAt])
+}
+
+// Admin-curated knowledge the assistant may retrieve (FAQs, policies, how-it-works). Only PUBLISHED is used.
+model KnowledgeArticle {
+  id        String        @id @default(cuid())
+  title     String
+  body      String
+  status    PublishStatus @default(DRAFT)
+  updatedAt DateTime      @updatedAt
+  createdAt DateTime      @default(now())
+}
+
+// Editable legal pages. Templates are seeded as DRAFT and cannot be published while they contain
+// unfilled [[placeholders]] or use company details that haven't been confirmed. NOT legal advice.
+model LegalPage {
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  title      String
+  body       String
+  status     PublishStatus @default(DRAFT)
+  reviewedBy String?       // who confirmed a professional review happened (free text, admin-entered)
+  reviewedAt DateTime?
+  updatedAt  DateTime      @updatedAt
+}
+
+// A customer's cart: several ceremonies, each with its own date/time, venue and optional preferred pandit.
+// Submitting turns every item into a separate booking request (each is quoted and paid on its own).
+model CartItem {
+  id          String   @id @default(cuid())
+  userId      String?  // set once the customer signs in; until then the cart belongs to the browser (guestId)
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guestId     String?
+  serviceId   String
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  cityId      String
+  providerId  String?  // preferred pandit; null = we assign one
+  preferredAt DateTime
+  venue       String
+  language    String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  @@index([userId])
+  @@index([guestId])
+}
+
+// Single-use, hashed tokens: email verification, password reset, and one-time login tickets.
+model AuthToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String    // EMAIL_VERIFY | PASSWORD_RESET | LOGIN_TICKET | LOGIN_OTP | OTP_PENDING
+  attempts  Int       @default(0)
+  tokenHash String    @unique   // sha256 of the secret; the secret itself is never stored
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId, kind])
+}
+
+model MfaBackupCode {
+  id       String    @id @default(cuid())
+  userId   String
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash String
+  usedAt   DateTime?
+  @@index([userId])
+}
+
+// Shared (database-backed) rate limiting so limits hold across serverless instances.
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
+
+// Outbox for every email we send (and the dev inbox when no mail provider is configured).
+model EmailMessage {
+  id        String    @id @default(cuid())
+  to        String
+  subject   String
+  body      String
+  kind      String
+  provider  String    // resend | dev-outbox
+  status    String    @default("queued")  // queued | sent | failed
+  error     String?
+  createdAt DateTime  @default(now())
+  @@index([to, kind, createdAt])
+}
+
+// A pandit's subscription payment (fee + tax). Confirmed ONLY by a verified gateway webhook, like booking payments.
+
+// ───────────── Charity & seva ─────────────
+// Voluntary contributions toward programmes. Confirmed ONLY by a verified gateway webhook, like every other payment.
+model SevaCause {
+  id          String @id @default(cuid())
+  slug        String @unique
+  title       String
+  summary     String
+  description String
+  sort        Int    @default(0)
+  active      Boolean @default(true)
+}
+
+
+// ───────────── Festival invitations ─────────────
+// Dates change every year (lunar calendar), so an admin enters and CONFIRMS each date from a panchang. Only confirmed,
+// active festivals ever trigger an invitation.
+model Festival {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  kind        String   @default("FESTIVAL")   // FESTIVAL | AUSPICIOUS
+  date        DateTime?                        // the day (IST date stored at 00:00 UTC of that day)
+  confirmed   Boolean  @default(false)         // an admin has checked the date against a panchang
+  active      Boolean  @default(true)
+  blurb       String   @default("")
+  serviceSlugs String[]                         // ceremonies to suggest in the invitation
+  daysBefore  Int      @default(10)            // send this many days ahead
+  createdAt   DateTime @default(now())
+  invites     MarketingInvite[]
+}
+
+model MarketingInvite {
+  id         String   @id @default(cuid())
+  festivalId String
+  festival   Festival @relation(fields: [festivalId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sentAt     DateTime @default(now())
+  @@unique([festivalId, userId])
+}
+
+// Every SMS we try to send (alerts to the admin). Bodies contain no secrets.
+
+// Operating expenses an admin records by hand (hosting, SMS, marketing, salaries...) so the analytics can show profit.
+model Expense {
+  id          String   @id @default(cuid())
+  date        DateTime
+  category    String
+  amountPaise Int
+  note        String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  @@index([date])
+}
