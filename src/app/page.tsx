@@ -10,7 +10,7 @@ import { CallButtons } from "@/components/phones";
 import { Rail, Reveal } from "@/components/fx";
 import { ServiceTile, CityTile } from "@/components/tiles";
 import { getMoney } from "@/lib/region";
-import { RecommendedRail } from "@/components/recommend";
+import { RecommendedRail, MoreForYou } from "@/components/recommend";
 import { istDay } from "@/lib/panchang";
 import { Kinetic } from "@/components/kinetic";
 import { FlipSteps } from "@/components/flip-steps";
@@ -81,22 +81,23 @@ async function HomeContent() {
         </div>
       </div>
 
-      {/* Suggested for today: from the moon's phase, the lunar month and the weekday */}
-      <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="today">
-        <p className="eyebrow">Suggested for today</p>
-        <h2 id="today" className="title mt-2"><Kinetic text="What suits today" onScroll /></h2>
-        <div className="mt-6"><Suspense fallback={<p className="text-ivory/60" role="status">Loading…</p>}><RecommendedRail day={istDay(new Date())} limit={4} /></Suspense></div>
-      </section>
-
       {/* Popular */}
       {picks.length > 0 && (
-        <section className="pt-8" aria-labelledby="pop">
+        <section className="pt-20" aria-labelledby="pop">
           <Reveal className="mx-auto max-w-7xl px-4 sm:px-6"><p className="eyebrow">Most asked about</p><h2 id="pop" className="title mt-2"><Kinetic text="Popular ceremonies" onScroll /></h2></Reveal>
           <Rail label="Popular ceremonies">
             {picks.map((s) => <div key={s.id} className="w-[18.5rem] sm:w-[21rem]"><ServiceTile s={s} imgId={svcImgs.get(svcImg(s.slug))} /></div>)}
           </Rail>
         </section>
       )}
+
+      {/* Suggested for today: from the moon's phase, the lunar month and the weekday */}
+      <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="today">
+        <p className="eyebrow">Suggested for today</p>
+        <h2 id="today" className="title mt-2"><Kinetic text="What suits today" onScroll /></h2>
+        <div className="mt-6"><Suspense fallback={<p className="text-ivory/60" role="status">Loading…</p>}><RecommendedRail day={istDay(new Date())} limit={4} /></Suspense></div>
+        <Suspense fallback={null}><MoreForYou day={istDay(new Date())} /></Suspense>
+      </section>
 
       {/* How it works */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6" aria-labelledby="how">

@@ -1,8 +1,8 @@
 /**
  * Approximate panchang from astronomy: where the Sun and Moon are. Meeus' low-precision series (Astronomical Algorithms,
  * ch. 25 and 47 truncated): Sun to ~0.01°, Moon to ~0.3° (about 40 minutes of lunar motion). That is enough to say which tithi a
- * day falls in except when a tithi changes within about an hour of the moment we look. It is NOT a printed panchang: tithi at
- * sunrise is taken at 6:00 IST for every place, no adhika-masa, no regional variations. Use for suggestions only.
+ * day falls in except when a tithi changes close to the moment we look. It is NOT a printed panchang: the day is read at Mumbai
+ * sunrise (where Shri Janak Pandya is based), with no adhika-masa and no regional variations. Use for suggestions only.
  */
 const rad = (d: number) => (d * Math.PI) / 180;
 const norm = (d: number) => ((d % 360) + 360) % 360;
@@ -58,9 +58,60 @@ export const istDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: IST
 export const addDays = (day: string, n: number) => istDay(new Date(istAt(day, 12).getTime() + n * 86_400_000));
 export const weekday = (day: string) => istAt(day, 12).toLocaleDateString("en-US", { timeZone: IST, weekday: "long" });
 
-export type DayInfo = { day: string; weekday: string; tithi: number; tithiName: string; paksha: "Shukla" | "Krishna"; index: number; pradoshTithi: number; nakshatra: string; lunarMonth: string; rashi: string; sankrantiToday: boolean };
+const YOGA = ["Vishkambha", "Priti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda", "Sukarma", "Dhriti", "Shula", "Ganda", "Vriddhi", "Dhruva", "Vyaghata", "Harshana", "Vajra", "Siddhi", "Vyatipata", "Variyana", "Parigha", "Shiva", "Siddha", "Sadhya", "Shubha", "Shukla", "Brahma", "Indra", "Vaidhriti"];
+const yogaIndex = (d: Date) => Math.floor(norm(sunLongitude(d) + moonLongitude(d) - 2 * ayanamsa(d)) / (360 / 27));
+export const yoga = (d: Date) => YOGA[yogaIndex(d)];
+const MOVABLE = ["Bava", "Balava", "Kaulava", "Taitila", "Garaja", "Vanija", "Vishti"];
+/** Half-tithi. 60 in a lunar month: one fixed at the start, seven that repeat eight times, three fixed at the end. */
+export function karana(d: Date): string {
+  const k = Math.floor(elongation(d) / 6);
+  return k === 0 ? "Kimstughna" : k >= 57 ? ["Shakuni", "Chatushpada", "Naga"][k - 57] : MOVABLE[(k - 1) % 7];
+}
+
+export const PLACE = { name: "Mumbai", lat: 19.076, lon: 72.8777 };
+/** Sunrise and sunset (NOAA's approximation, good to a couple of minutes). */
+export function sunTimes(day: string, place: { lat: number; lon: number } = PLACE): { sunrise: Date; sunset: Date } {
+  const noon = istAt(day, 12), T = (jd(noon) - 2451545) / 36525;
+  const L = sunLongitude(noon), e = rad(23.439291 - 0.0130042 * T);
+  const dec = Math.asin(Math.sin(e) * Math.sin(rad(L)));
+  const ra = (Math.atan2(Math.cos(e) * Math.sin(rad(L)), Math.cos(rad(L))) * 180) / Math.PI;
+  const eot = ((norm(280.46646 + 36000.76983 * T - ra + 180) - 180) * 4); // minutes
+  const H = (Math.acos((Math.sin(rad(-0.833)) - Math.sin(rad(place.lat)) * Math.sin(dec)) / (Math.cos(rad(place.lat)) * Math.cos(dec))) * 180) / Math.PI;
+  const solarNoon = Date.parse(`${day}T12:00:00Z`) - (place.lon * 4 + eot) * 60_000;
+  return { sunrise: new Date(solarNoon - H * 240_000), sunset: new Date(solarNoon + H * 240_000) };
+}
+
+/** When the value read at `from` next changes (within 2 days), to the minute. */
+function changesAt(from: Date, value: (d: Date) => number | string): Date {
+  const first = value(from); let lo = from.getTime(), hi = lo;
+  while (hi - from.getTime() < 2 * 86_400_000 && value(new Date(hi)) === first) { lo = hi; hi += 3_600_000; }
+  while (hi - lo > 60_000) { const mid = (lo + hi) / 2; if (value(new Date(mid)) === first) lo = mid; else hi = mid; }
+  return new Date(hi);
+}
+
+/** The five limbs (tithi, vara, nakshatra, yoga, karana) at Mumbai sunrise, with the day's timings. */
+export function panchang(day: string) {
+  const { sunrise, sunset } = sunTimes(day), tn = tithiName(tithiNumber(sunrise));
+  const length = sunset.getTime() - sunrise.getTime();
+  const part = (i: number, of: number) => ({ from: new Date(sunrise.getTime() + (length * i) / of), to: new Date(sunrise.getTime() + (length * (i + 1)) / of) });
+  const wd = weekday(day);
+  // Rahu Kalam is one eighth of the daylight, which eighth depending on the weekday
+  const rahu: Record<string, number> = { Sunday: 7, Monday: 1, Tuesday: 6, Wednesday: 4, Thursday: 5, Friday: 3, Saturday: 2 };
+  return {
+    vara: wd, tithi: `${tn.paksha} ${tn.name}`, tithiEnds: changesAt(sunrise, tithiNumber),
+    nakshatra: nakshatra(sunrise), nakshatraEnds: changesAt(sunrise, nakshatra),
+    yoga: yoga(sunrise), yogaEnds: changesAt(sunrise, yoga),
+    karana: karana(sunrise), karanaEnds: changesAt(sunrise, (d) => Math.floor(elongation(d) / 6)),
+    sunrise, sunset, rahuKalam: part(rahu[wd], 8), abhijit: wd === "Wednesday" ? null : part(7, 15),
+  };
+}
+
+export type DayInfo = { skipped: Pick<DayInfo, "tithi" | "tithiName" | "paksha" | "index"> | null; yoga: string; karana: string; day: string; weekday: string; tithi: number; tithiName: string; paksha: "Shukla" | "Krishna"; index: number; pradoshTithi: number; nakshatra: string; lunarMonth: string; rashi: string; sankrantiToday: boolean };
 export function dayInfo(day: string): DayInfo {
-  const t = tithiNumber(istAt(day, 6)), tn = tithiName(t);
+  const rise = sunTimes(day).sunrise, t = tithiNumber(rise), tn = tithiName(t);
   const r6 = solarRashi(istAt(day, 6)), r6next = solarRashi(istAt(addDays(day, 1), 6));
-  return { day, weekday: weekday(day), tithi: t, tithiName: tn.name, paksha: tn.paksha, index: tn.index, pradoshTithi: tithiNumber(istAt(day, 18, 30)), nakshatra: nakshatra(istAt(day, 6)), lunarMonth: lunarMonth(istAt(day, 6)), rashi: RASHI[r6], sankrantiToday: r6 !== r6next };
+  // a short tithi can begin after one sunrise and end before the next; it still belongs to this day
+  const gap = (tithiNumber(sunTimes(addDays(day, 1)).sunrise) - t + 30) % 30, s = (t % 30) + 1, sn = tithiName(s);
+  const skipped = gap === 2 ? { tithi: s, tithiName: sn.name, paksha: sn.paksha, index: sn.index } : null;
+  return { skipped, yoga: yoga(rise), karana: karana(rise), day, weekday: weekday(day), tithi: t, tithiName: tn.name, paksha: tn.paksha, index: tn.index, pradoshTithi: tithiNumber(istAt(day, 18, 30)), nakshatra: nakshatra(rise), lunarMonth: lunarMonth(istAt(day, 6)), rashi: RASHI[r6], sankrantiToday: r6 !== r6next };
 }

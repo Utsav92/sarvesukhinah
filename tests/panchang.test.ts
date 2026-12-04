@@ -1,6 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { db } from "../src/lib/db";
-import { elongation, tithiNumber, tithiName, lunarMonth, dayInfo, addDays, istDay, nakshatra, solarRashi, sunLongitude } from "../src/lib/panchang";
+import { panchang, elongation, tithiNumber, tithiName, lunarMonth, dayInfo, addDays, istDay, nakshatra, solarRashi, sunLongitude } from "../src/lib/panchang";
 import { recommendFor, upcomingDays, nextFavourableDays } from "../src/lib/recommend";
 
 const near = (deg: number, target: number, tol: number) => Math.abs(((deg - target + 540) % 360) - 180) <= tol;
@@ -48,6 +48,16 @@ describe("panchang fields", () => {
   });
 });
 
+describe("the five limbs for Mumbai, against published panchangs for 4 December 2026", () => {
+  const p = panchang("2026-12-04");
+  const minutes = (d: Date, iso: string) => Math.abs(d.getTime() - Date.parse(iso)) / 60_000;
+  it("names", () => { expect(p).toMatchObject({ vara: "Friday", tithi: "Krishna Ekadashi", nakshatra: "Hasta", yoga: "Ayushman", karana: "Bava" }); });
+  it("sunrise and sunset within 3 minutes, tithi and nakshatra end within 45", () => {
+    expect(minutes(p.sunrise, "2026-12-04T06:57:00+05:30")).toBeLessThan(3); expect(minutes(p.sunset, "2026-12-04T17:59:00+05:30")).toBeLessThan(3);
+    expect(minutes(p.tithiEnds, "2026-12-04T23:45:00+05:30")).toBeLessThan(45); expect(minutes(p.nakshatraEnds, "2026-12-04T10:21:00+05:30")).toBeLessThan(45);
+  });
+});
+
 describe("recommendations", () => {
   const fests: string[] = [];
   afterAll(async () => { await db.festival.deleteMany({ where: { id: { in: fests } } }); await db.$disconnect(); });
@@ -75,6 +85,17 @@ describe("recommendations", () => {
     const { recs } = await recommendFor(day, { limit: 12 });
     expect(recs[0].slug).toBe("griha-pravesh"); expect(recs[0].reasons[0]).toMatchObject({ kind: "festival" });
     expect(recs.some((r) => r.slug === "laghu-rudra" && r.reasons.some((x) => x.kind === "festival"))).toBe(false);
+  });
+  it("what applies today leads, so the suggestions change from day to day", async () => {
+    const week = await Promise.all(Array.from({ length: 7 }, (_, i) => recommendFor(addDays("2026-12-04", i), { limit: 4 })));
+    const sets = week.map((w) => w.recs.map((r) => r.slug).join());
+    sets.slice(1).forEach((s, i) => expect(s).not.toBe(sets[i]));
+    expect(week[0].recs[0].slug).toBe("ekadashi-vrat-puja"); // 4 December 2026 is Ekadashi
+  });
+  it("a calculated festival date appears and says it is calculated", async () => {
+    const { recs } = await recommendFor("2027-02-11", { limit: 4 });
+    expect(recs[0].reasons[0]).toMatchObject({ kind: "festival", title: "Vasant Panchami today" });
+    expect(recs[0].reasons[0].detail).toMatch(/calculated/);
   });
   it("never promises outcomes", async () => {
     const { recs, notes } = await recommendFor("2026-12-20", { limit: 12 });

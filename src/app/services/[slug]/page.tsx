@@ -12,6 +12,8 @@ import { istDay } from "@/lib/panchang";
 import { Reveal } from "@/components/fx";
 import { isConsultation } from "@/lib/consultations";
 import { Kinetic } from "@/components/kinetic";
+import { RememberView } from "@/components/remember-view";
+import { SEEN_COOKIE } from "@/lib/discover";
 
 export async function generateMetadata({ params }: PageProps<"/services/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -42,6 +44,7 @@ async function ServicePageContent({ params }: PageProps<"/services/[slug]">) {
 
       {/* the picture of this ceremony fills the screen behind the whole page */}
       <Backdrop image={imgId} />
+      <RememberView slug={s.slug} name={SEEN_COOKIE} />
       <header className="billboard-head detail-head mx-auto max-w-7xl px-4 pb-14 pt-8 sm:px-6">
           <div className="max-w-2xl">
             <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ivory/65"><Link href="/" className="link-u">Home</Link> › <Link href="/services" className="link-u">Services</Link> › <span className="text-ivory/90">{s.title}</span></nav>
