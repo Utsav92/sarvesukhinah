@@ -3,11 +3,11 @@ import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { Header, Footer } from "@/components/chrome";
-import { Assistant } from "@/components/assistant";
 import { GlassFx } from "@/components/fx";
 import { LiquidTransition } from "@/components/liquid-transition";
 import { LiquidMotion } from "@/components/liquid-motion";
 import { Particles } from "@/components/particles";
+import { TapBack } from "@/components/tap-back";
 import { Intro } from "@/components/intro";
 import { OmSound } from "@/components/om-sound";
 import { AgenticBuild } from "@/components/agentic-build";
@@ -19,6 +19,9 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
+  authors: [{ name: "Sarve Sukhinah BeHappy Private Limited" }],
+  creator: "Sarve Sukhinah BeHappy Private Limited",
+  other: { copyright: `© $2026 Sarve Sukhinah BeHappy Private Limited. All rights reserved.`, robots: "noai, noimageai" },
   title: { default: "SarveSukhinah — Traditional Rituals with Shri Janak Pandya", template: "%s | SarveSukhinah" },
   description: "Explore pujas and ceremonies and book them with Shri Janak Pandya.",
   robots: indexingOn() ? { index: true, follow: true } : { index: false, follow: false },
@@ -36,10 +39,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Header />
         <main id="main" className="flex-1">{children}</main>
         <Suspense fallback={null}><Footer /></Suspense>
-        <Assistant />
         <Suspense fallback={null}><OmSound /></Suspense>
         <Suspense fallback={null}><AgenticBuild /></Suspense>
         <GlassFx />
+        <Suspense fallback={null}><TapBack /></Suspense>
         <LiquidTransition />
         <LiquidMotion />
         <Particles />

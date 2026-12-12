@@ -65,7 +65,7 @@ if (cmd === "seed-provider") {
   for (const t of TEMPLATES) await db.legalPage.updateMany({ where: { slug: t.slug }, data: { title: t.title, body: t.body, status: "DRAFT", reviewedBy: null, reviewedAt: null } });
   await db.auditLog.deleteMany({ where: { action: { in: ["legal.saved", "legal.published"] } } });
 } else if (cmd === "reset-settings") {
-  await db.companySettings.update({ where: { id: 1 }, data: { providerMonthlyFeePaise: 100000, providerAnnualFeePaise: 1200000, platformFeeBps: 0, taxBps: 0, adminAlertName: "Janak Pandya", adminAlertPhone: "+919223582858", adminAlertEmail: "admin@example.com", fxUsdPerInr: 0.0118, fxGbpPerInr: 0.0093, detailsConfirmed: false, registeredAddress: null, supportEmail: null, fullRefundHours: 48, latePartialRefundBps: 0 } });
+  await db.companySettings.update({ where: { id: 1 }, data: { providerMonthlyFeePaise: 100000, providerAnnualFeePaise: 1200000, platformFeeBps: 0, taxBps: 0, adminAlertName: "Janak Pandya", adminAlertPhone: "+919223582858", adminAlertEmail: "pandyajanak9940@gmail.com", fxUsdPerInr: 0.0118, fxGbpPerInr: 0.0093, detailsConfirmed: false, registeredAddress: null, supportEmail: null, fullRefundHours: 48, latePartialRefundBps: 0 } });
   await db.auditLog.deleteMany({ where: { action: "settings.updated" } });
 } else if (cmd === "last-link") {
   // arg = "email,kind": prints the link from the newest dev-outbox email of that kind

@@ -1,7 +1,7 @@
 "use client";
 import { mediaUrl } from "@/lib/media";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { disintegrateBackdrop } from "@/lib/disintegrate";
+import { corsPictures, disintegrateBackdrop } from "@/lib/disintegrate";
 
 export type Featured = { image: string; title: string; summary: string; category: string };
 
@@ -22,8 +22,9 @@ export function useFeatured(initial: Featured | null) {
       // the pause stops the picture flickering while the mouse sweeps across the grid
       timer = setTimeout(() => {
         const picture = new Image();
+        if (/^https?:\/\//.test(image)) picture.crossOrigin = "anonymous";
         picture.src = mediaUrl(image, 1600);
-        picture.decode().catch(() => {}).then(() => setFeatured({ image: image!, title, summary, category }));
+        picture.decode().catch(() => {}).then(() => { if (picture.crossOrigin) corsPictures.set(picture.src, picture); setFeatured({ image: image!, title, summary, category }); });
       }, wait);
     };
     const point = (e: Event) => show((e.target as Element | null)?.closest?.<HTMLElement>("[data-billboard]"), 140);

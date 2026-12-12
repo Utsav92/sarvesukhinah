@@ -17,7 +17,7 @@ const STEP = 170;
 export function AgenticBuild() {
   const path = usePathname();
   useEffect(() => {
-    if (path?.startsWith("/admin") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (path?.startsWith("/admin") || path?.startsWith("/library") || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const later = (ms: number, run: () => void) => timers.push(setTimeout(run, ms));
     let layer: HTMLDivElement | null = null;

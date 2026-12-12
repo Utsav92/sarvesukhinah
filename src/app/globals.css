@@ -516,3 +516,22 @@ main section.grid > * { min-width: 0; }
 }
 .billboard-head .grid > * { min-width: 0; }
 @media (max-width: 359px) { .billboard-head h1.display { font-size: 1.85rem !important; } } /* long category names fit */
+
+/* ───────── Divine Library: the same dark temple canvas, fonts and effects as Services, Seva and Auspicious days ───────── */
+.dl .dl-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; border-bottom: 1px solid rgba(199, 154, 70, 0.4); }
+.dl .dl-tab { padding: 0.7rem 0.1rem; font-family: var(--font-serif); font-size: 1.15rem; font-weight: 500; color: var(--ivory); opacity: 0.6; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; }
+.dl .dl-tab:hover { opacity: 0.95; }
+.dl .dl-tab[aria-pressed="true"], .dl .dl-tab[aria-current="page"] { opacity: 1; border-bottom-color: var(--saffron); color: #ffd08a; }
+.dl :is(input, select) { background: rgba(255, 249, 240, 0.08); border: 1px solid rgba(255, 249, 240, 0.25); color: var(--ivory); border-radius: 0.75rem; }
+.dl aside.dl-panel { background: rgba(20, 10, 14, 0.82); -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); border: 1px solid rgba(255, 249, 240, 0.2); border-radius: 1.25rem; box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.7); }
+.dl .dl-stat { font-family: var(--font-serif); font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1; font-weight: 500; }
+.dl .tile-img, .dl .glass { color: var(--ivory); }
+
+/* Phones and tablets: finger-sized targets for the library's list rows and chips (inline text links are left alone). */
+@media (pointer: coarse) {
+  .dl li > button, .dl li > a, .dl ul > li > button { min-height: 44px; }
+  .dl li > button { display: flex; align-items: center; }
+  .dl [data-chip], .dl .dl-tab { min-height: 44px; display: inline-flex; align-items: center; }
+  .dl button:not([aria-label]) { min-height: 40px; }
+  .dl li a { display: inline-block; padding-block: 0.4rem; }
+}

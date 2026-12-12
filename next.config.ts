@@ -6,7 +6,7 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org",
   "font-src 'self' data:",
   "connect-src 'self'",
   "frame-src 'none'",
@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
     // Browsers keep catalogue pictures for 30 days, so return visits do not fetch them again.
     { source: "/m/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
   ]; },
+  // The cross-text search reads these files at request time.
+  outputFileTracingIncludes: { "/api/treasure/search": ["./public/treasure/**"] },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

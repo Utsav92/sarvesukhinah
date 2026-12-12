@@ -52,3 +52,4 @@ exports
 
 # generated static catalogue images (scripts/build-static-media.mts)
 public/m/
+.wiki-cache

@@ -15,8 +15,8 @@ export function PhoneLinks({ className = "underline" }: { className?: string }) 
 export function HeaderPhones() {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-ivory/65">Call</span>
-      <span className="flex flex-col text-[0.8rem] leading-tight">{PHONES.map((p) => <a key={p.tel} href={`tel:${p.tel}`} className="nav-link whitespace-nowrap !py-0.5">{p.display}</a>)}</span>
+      <span className="hidden text-ivory/65 sm:inline">Call</span>
+      <span className="flex flex-row gap-2 text-[0.7rem] leading-tight sm:flex-col sm:gap-0 sm:text-[0.8rem]">{PHONES.map((p) => <a key={p.tel} href={`tel:${p.tel}`} className="nav-link whitespace-nowrap !py-0.5">{p.display}</a>)}</span>
     </div>
   );
 }

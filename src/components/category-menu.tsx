@@ -48,8 +48,8 @@ export function CategoryMenu({ categories }: { categories: Category[] }) {
         onPointerDown={(e) => { mouse.current = e.pointerType === "mouse"; }}
         onPointerEnter={(e) => { keyboard.current = false; hover(e, true, 90); }}
         onClick={(e) => { keyboard.current = e.detail === 0; set(mouse.current && e.detail > 0 ? true : !open); }}
-        className="flex items-center gap-2 rounded-full border border-ivory/20 bg-ivory/5 px-2.5 py-1.5 text-sm font-medium text-ivory hover:bg-ivory/15 sm:px-3.5">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        className="flex items-center gap-2 rounded-full border border-ivory/20 bg-ivory/5 px-3 py-2.5 text-sm font-medium text-ivory hover:bg-ivory/15 sm:px-3.5 sm:py-1.5">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true" className="size-6 sm:size-4"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         <span className="sr-only sm:not-sr-only">Categories</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={`hidden transition-transform duration-300 sm:block ${open ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
       </button>
