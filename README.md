@@ -31,3 +31,9 @@ npm run dev
 - [Launch checklist and status](docs/LAUNCH_CHECKLIST.md)
 
 See **docs/GO_LIVE.md** for the deployment and launch steps, and run `NODE_ENV=production npm run preflight` to see what is still missing.
+
+## Licence
+The source code is released under the [MIT Licence](LICENSE). Third-party material keeps its own licence:
+the 3D & VR viewer in `public/3d-vr` is MIT, by Aman Anand Rai (see `public/3d-vr/LICENSE` and `NOTICE.txt`);
+the Treasure texts in `data/` and `public/treasure/` are openly licensed sources, each credited in its own record;
+the satellite imagery is NASA Blue Marble (public domain). The Sacred Echoes audio files are not included in this repository.

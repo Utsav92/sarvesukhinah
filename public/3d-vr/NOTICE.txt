@@ -1,0 +1,12 @@
+3D & VR on SarveSukhinah is the open-source project "Monuments of India"
+(https://monuments-of-india-nu.vercel.app), copyright (c) 2026 Aman Anand Rai,
+used under the MIT License (see LICENSE in this folder). The monuments, 3D
+models, map, facts and tours come from that project.
+
+Also included:
+- three.js 0.160.0 (MIT) in vendor/three
+- Photo textures from Poly Haven (CC0, https://polyhaven.com) in assets/textures
+- Hind and Rozha One fonts (SIL Open Font License) in fonts
+
+The monument preview pictures in assets/thumbs come from that project and are
+taken as shared with it. Their original sources were not independently verified.

@@ -888,11 +888,14 @@ export function Library({ daily }: { daily: CardOfDay }) {
           {STARTERS.map((id) => <li key={id}><button type="button" onClick={() => { openCard(id); document.getElementById("explore")?.scrollIntoView({ block: "start" }); }} className="btn btn-glass !px-4 !py-2 text-sm"><span className="size-2.5 rounded-full" style={{ background: GROUPS[byId.get(id)!.group].ink }} />{byId.get(id)!.name}</button></li>)}
         </ul>
       </section>
-      <div id="explore" className="dl-tabs mb-6 scroll-mt-40" role="group" aria-label="Ways to explore">
+      <div id="explore" className="dl-tabs dl-tabs-one mb-6 scroll-mt-40" role="group" aria-label="Ways to explore">
         {TABS.map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => { setTab(t); openCard(""); }} className="dl-tab">{t}</button>)}
         <Link href="/library/deck" className="dl-tab">The Deck →</Link>
         <Link href="/library/ages" className="dl-tab">Vision of the Ages →</Link>
         <Link href="/library/treasure" className="dl-tab">Treasure →</Link>
+        <Link href="/library/sacred-echoes" className="dl-tab">Sacred Echoes →</Link>
+        <Link href="/library/conscious-mind" className="dl-tab">Conscious Mind →</Link>
+        <Link href="/library/3d-vr" prefetch={false} className="dl-tab">3D &amp; VR →</Link>
       </div>
     </div>
     {tab === "Universe" && <Universe open={open} />}

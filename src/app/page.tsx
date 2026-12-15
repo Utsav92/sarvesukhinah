@@ -2,13 +2,14 @@ import Link from "next/link";
 import Form from "next/form";
 import Image from "next/image";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { approvedImages } from "@/lib/site-images";
 import { SiteImage } from "@/components/site-image";
 import { siteUrl, jsonLd } from "@/lib/site";
 import { CallButtons } from "@/components/phones";
 import { Rail, Reveal } from "@/components/fx";
-import { ServiceTile, CityTile } from "@/components/tiles";
+import { ServiceTile } from "@/components/tiles";
 import { getMoney } from "@/lib/region";
 import { RecommendedRail, MoreForYou } from "@/components/recommend";
 import { istDay } from "@/lib/panchang";
@@ -17,6 +18,16 @@ import { FlipSteps } from "@/components/flip-steps";
 import { HomeBillboard } from "@/components/billboard";
 
 const listed = { status: { not: "ARCHIVED" as const }, OR: [{ status: "PUBLISHED" as const }, { indicative: { some: { minPaise: { not: null } } } }] }; // ARCHIVED = withdrawn
+
+/** Today's date changes on every request, so it is read at request time (after connection()), not while prerendering. */
+async function TodayRail() {
+  await connection();
+  return <RecommendedRail day={istDay(new Date())} limit={4} />;
+}
+async function TodayMore() {
+  await connection();
+  return <MoreForYou day={istDay(new Date())} />;
+}
 
 async function HomeContent() {
   const money = await getMoney();
@@ -95,8 +106,8 @@ async function HomeContent() {
       <section className="mx-auto max-w-7xl px-4 pt-20 sm:px-6" aria-labelledby="today">
         <p className="eyebrow">Suggested for today</p>
         <h2 id="today" className="title mt-2"><Kinetic text="What suits today" onScroll /></h2>
-        <div className="mt-6"><Suspense fallback={<p className="text-ivory/60" role="status">Loading…</p>}><RecommendedRail day={istDay(new Date())} limit={4} /></Suspense></div>
-        <Suspense fallback={null}><MoreForYou day={istDay(new Date())} /></Suspense>
+        <div className="mt-6"><Suspense fallback={<p className="text-ivory/60" role="status">Loading…</p>}><TodayRail /></Suspense></div>
+        <Suspense fallback={null}><TodayMore /></Suspense>
       </section>
 
       {/* How it works */}
@@ -104,14 +115,6 @@ async function HomeContent() {
         <Reveal className="mx-auto max-w-2xl text-center"><div className="ornament"><span>✦</span></div><h2 id="how" className="title mt-5"><Kinetic text="Three calm steps" onScroll /></h2><p className="lead mt-3">One phone call, and nothing to pay online.</p></Reveal>
         <FlipSteps />
       </section>
-
-      {/* Cities */}
-      {cities.length > 0 && <section aria-labelledby="cities">
-        <Reveal className="mx-auto max-w-7xl px-4 sm:px-6"><p className="eyebrow">Where we are</p><h2 id="cities" className="title mt-2"><Kinetic text="Cities" onScroll /></h2><p className="lead mt-3 max-w-2xl">Tell us your city when you call.</p></Reveal>
-        <Rail label="Cities">
-          {cities.map((c) => <CityTile key={c.id} slug={c.slug} name={c.name} imgId={img.get(`city:${c.slug}`)} />)}
-        </Rail>
-      </section>}
 
       {/* The pandit */}
       <section id="pandit" className="mx-auto max-w-5xl scroll-mt-24 px-4 pb-24 pt-14 sm:px-6" aria-labelledby="pandit-h">

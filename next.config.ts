@@ -7,8 +7,10 @@ const csp = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://upload.wikimedia.org https://thumb.wikimedia.org",
+  "media-src 'self'",
+  "worker-src 'self' blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://kmfyoxuzrubankcvuemy.supabase.co",
   "frame-src 'none'",
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join("; ");
@@ -40,7 +42,7 @@ const nextConfig: NextConfig = {
     { source: "/m/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
   ]; },
   // The cross-text search reads these files at request time.
-  outputFileTracingIncludes: { "/api/treasure/search": ["./public/treasure/**"] },
+  outputFileTracingIncludes: { "/api/treasure/search": ["./public/treasure/*.json", "./data/treasure-full/*.json"] },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,

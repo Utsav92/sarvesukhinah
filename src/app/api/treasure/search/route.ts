@@ -13,18 +13,18 @@ const clip = (s: string, at: number, n: number) => (at > 30 ? "…" : "") + s.sl
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().slice(0, 80);
   if (q.length < 2) return NextResponse.json({ q, hits: [], texts: [], scanned: 0 });
-  const shelf = req.nextUrl.searchParams.get("shelf");
+  const shelf = req.nextUrl.searchParams.get("shelf"), only = req.nextUrl.searchParams.get("id");
   const isDeva = /[ऀ-ॿ]/.test(q);
   const qFold = fold(q), qDeva = isDeva ? strip(q) : strip(iastToDeva(q.toLowerCase()));
-  const pool = INDEX.filter((t) => !shelf || t.shelf === shelf);
+  const pool = INDEX.filter((t) => (!shelf || t.shelf === shelf) && (!only || t.id === only));
   const texts = pool.filter((t) => fold(t.title).includes(qFold) || (t.sa && t.sa.includes(q))).slice(0, 12).map((t) => ({ id: t.id, title: t.title, shelf: t.shelf }));
   const hits: { id: string; title: string; c: number; v: number; ch: string; text: string; lang: string }[] = [];
   let scanned = 0;
-  const dir = path.join(process.cwd(), "public", "treasure");
+  const dir = path.join(process.cwd(), "public", "treasure"), full = path.join(process.cwd(), "data", "treasure-full");
   for (const t of pool) {
     if (hits.length >= 90) break;
     let data: { chapters: Chap[] };
-    try { data = JSON.parse(await readFile(path.join(dir, `${t.id}.json`), "utf8")); } catch { continue; }
+    try { data = JSON.parse(await readFile(path.join(full, `${t.id}.json`), "utf8").catch(() => readFile(path.join(dir, `${t.id}.json`), "utf8"))); } catch { continue; }
     scanned++;
     const iast = t.script === "iast", english = t.id === "samaveda-griffith";
     let per = 0;
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
         if (at < 0 && ch.tr) for (const [l, arr] of Object.entries(ch.tr)) { const x = arr[v]; if (!x) continue;
           const hit = l === "hi" ? strip(x).indexOf(qDeva) : x.toLowerCase().indexOf(q.toLowerCase());
           if (hit >= 0 && (l !== "hi" || isDeva || qDeva.length > 2)) { at = hit; lang = l; text = x; break; } }
-        if (at >= 0) { hits.push({ id: t.id, title: t.title, c, v, ch: ch.t, text: clip(text, at, q.length), lang }); if (++per >= 4) break outer; }
+        if (at >= 0) { hits.push({ id: t.id, title: t.title, c, v, ch: ch.t, text: clip(text, at, q.length), lang }); if (++per >= (only ? 40 : 4)) break outer; }
       }
     }
   }

@@ -47,11 +47,6 @@ async function Categories() {
   return <CategoryMenu categories={categories} />;
 }
 
-/** Only India has a list of cities, so US and UK visitors are not offered the link. */
-async function CitiesLink() {
-  return (await getRegion()) === "IN" ? <Link href="/cities/mumbai" className="nav-link hidden sm:inline">Cities</Link> : null;
-}
-
 export function Header() {
   return (
     <HeaderShell>
@@ -64,12 +59,11 @@ export function Header() {
           <span className="font-serif text-[1.15rem] font-medium tracking-tight text-ivory sm:text-[1.6rem]">SarveSukhinah</span>
         </Link>
         </div>
-        <nav aria-label="Primary" className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 whitespace-nowrap text-xs font-medium sm:flex-wrap sm:gap-x-4 sm:text-sm sm:ml-auto sm:w-auto sm:justify-end sm:gap-x-7">
+        <nav aria-label="Primary" className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 whitespace-nowrap text-xs font-medium sm:flex-nowrap sm:gap-x-4 sm:text-sm sm:ml-auto sm:w-auto sm:justify-end sm:gap-x-7">
           <Link href="/services" className="nav-link hidden sm:inline">Services</Link>
           <Link href="/recommendations" className="nav-link hidden md:inline">Auspicious days</Link>
-          <Link href="/seva" className="nav-link hidden sm:inline">Seva</Link>
           <Link href="/library" className="nav-link"><span className="sm:hidden">Library</span><span className="hidden sm:inline">Divine Library</span></Link>
-          <Suspense fallback={null}><CitiesLink /></Suspense>
+          <Link href="/seva" className="nav-link hidden sm:inline">Seva</Link>
           <Suspense fallback={null}><RegionSwitch /></Suspense>
           <Suspense fallback={null}><AuthLinks /></Suspense>
         </nav>
