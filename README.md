@@ -37,3 +37,4 @@ The source code is released under the [MIT Licence](LICENSE). Third-party materi
 the 3D & VR viewer in `public/3d-vr` is MIT, by Aman Anand Rai (see `public/3d-vr/LICENSE` and `NOTICE.txt`);
 the Treasure texts in `data/` and `public/treasure/` are openly licensed sources, each credited in its own record;
 the satellite imagery is NASA Blue Marble (public domain). The Sacred Echoes audio files are not included in this repository.
+The star catalogues, textures and models in `public/sky/` (used by the Astrology page) come from Gaia Sky datasets, ESA and other sources; they keep their own licences and are not covered by the MIT Licence.

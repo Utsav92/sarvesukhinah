@@ -544,3 +544,52 @@ main section.grid > * { min-width: 0; }
   .dl button:not([aria-label]) { min-height: 40px; }
   .dl li a { display: inline-block; padding-block: 0.4rem; }
 }
+
+/* The Astrology page's object list: Apple-style frosted panel with a scrollbar that is always visible. */
+.aj-panel {
+  background: rgba(28, 28, 30, 0.72);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 22px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  color: #f5f5f7;
+}
+.aj-panel > * { flex-shrink: 0; }
+.aj-panel::-webkit-scrollbar { width: 12px; }
+.aj-panel::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 999px; margin: 16px 0; }
+.aj-panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.38); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; min-height: 44px; }
+.aj-panel::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.6); }
+@supports not selector(::-webkit-scrollbar) { .aj-panel { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.4) rgba(255, 255, 255, 0.05); } }
+.aj-panel button { border-color: transparent !important; box-shadow: none !important; text-shadow: none !important; transform: none !important; transition: background-color 0.18s ease !important; }
+.aj-panel button:not(li button) { background: rgba(255, 255, 255, 0.09); border-radius: 999px; color: #f5f5f7; }
+.aj-panel button:not(li button):hover { background: rgba(255, 255, 255, 0.16); }
+.aj-panel button[aria-pressed="true"] { background: rgba(227, 183, 94, 0.34) !important; color: #f5f5f7 !important; font-weight: 600; }
+.aj-panel ul:has(li) { margin: 0 10px 10px; padding: 0 !important; background: rgba(255, 255, 255, 0.06); border-radius: 14px; overflow: hidden; }
+.aj-panel li + li { border-top: 0.5px solid rgba(255, 255, 255, 0.11); }
+.aj-panel li button { position: relative; display: block; width: 100%; border-radius: 0 !important; padding: 9px 30px 9px 13px !important; font-size: 13.5px; font-weight: 500; letter-spacing: -0.005em; color: #f5f5f7; }
+.aj-panel li button::after { content: "\203A"; position: absolute; right: 12px; top: 50%; translate: 0 -55%; font-size: 20px; font-weight: 400; color: rgba(235, 235, 245, 0.3); }
+.aj-panel li button span { font-weight: 400; color: rgba(235, 235, 245, 0.55) !important; }
+.aj-panel li button:hover, .aj-panel li button.bg-white\/10 { background: rgba(255, 255, 255, 0.11); }
+.aj-panel details { border-color: rgba(255, 255, 255, 0.09) !important; }
+.aj-panel summary { display: flex; align-items: center; justify-content: space-between; list-style: none; padding: 11px 16px !important; font-size: 13.5px !important; font-weight: 600; letter-spacing: -0.005em !important; text-transform: none !important; color: #f5f5f7 !important; border-radius: 12px; }
+.aj-panel summary::-webkit-details-marker { display: none; }
+.aj-panel summary::after { content: "\203A"; font-size: 20px; font-weight: 400; color: rgba(235, 235, 245, 0.4); transition: rotate 0.22s ease; }
+.aj-panel details[open] > summary::after { rotate: 90deg; }
+.aj-panel summary:hover { background: rgba(255, 255, 255, 0.06); }
+.aj-panel p.uppercase { text-transform: none !important; letter-spacing: -0.005em !important; font-size: 12px !important; font-weight: 600; color: rgba(235, 235, 245, 0.6) !important; padding-left: 16px !important; }
+
+.aj-panel > .aj-head { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 10px 10px 8px; background: rgba(28, 28, 30, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 22px 22px 0 0; }
+.aj-panel > .contents > * { flex-shrink: 0; }
+.aj-search { flex: 1; min-width: 0; height: 34px; border-radius: 10px; border: 0; background: rgba(118, 118, 128, 0.26); color: #f5f5f7; padding: 0 12px; font-size: 16px; outline: none; }
+.aj-search::placeholder { color: rgba(235, 235, 245, 0.55); }
+.aj-search:focus-visible { box-shadow: 0 0 0 3px rgba(227, 183, 94, 0.55); }
+.aj-panel button.aj-hide { flex: none; width: 34px; height: 34px; border-radius: 999px; font-size: 13px; }
+
+@media (pointer: coarse) {
+  .aj-panel button, .aj-panel summary { min-height: 44px; }
+  .aj-panel li button { min-height: 50px; }
+  .aj-search { height: 44px; }
+  .aj-panel button.aj-hide { width: 44px; height: 44px; }
+}

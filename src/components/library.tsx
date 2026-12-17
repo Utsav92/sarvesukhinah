@@ -895,6 +895,7 @@ export function Library({ daily }: { daily: CardOfDay }) {
         <Link href="/library/treasure" className="dl-tab">Treasure →</Link>
         <Link href="/library/sacred-echoes" className="dl-tab">Sacred Echoes →</Link>
         <Link href="/library/conscious-mind" className="dl-tab">Conscious Mind →</Link>
+        <Link href="/library/astrology" className="dl-tab">Astrology →</Link>
         <Link href="/library/3d-vr" prefetch={false} className="dl-tab">3D &amp; VR →</Link>
       </div>
     </div>
